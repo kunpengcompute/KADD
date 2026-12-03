@@ -25,9 +25,9 @@
 #include "kadd_config_loader.h"
 #include "kadd_errors.h"
 #include "onnxruntime_c_api.h"
+#include <math.h>
 #include <stdio.h>
 #include <stdlib.h>
-#include <math.h>
 #include <string.h>
 
 /* ========== 内部结构体 ========== */
@@ -48,7 +48,7 @@ static int g_ort_env_ref_count = 0;
 
 #include <pthread.h>
 static pthread_mutex_t g_ort_mutex = PTHREAD_MUTEX_INITIALIZER;
-#define LOCK_ORT()   pthread_mutex_lock(&g_ort_mutex)
+#define LOCK_ORT() pthread_mutex_lock(&g_ort_mutex)
 #define UNLOCK_ORT() pthread_mutex_unlock(&g_ort_mutex)
 
 /* ONNX Runtime 最小 API 版本（v28 对应 ONNX Runtime 1.28.0+） */
@@ -61,29 +61,29 @@ static pthread_mutex_t g_ort_mutex = PTHREAD_MUTEX_INITIALIZER;
 /* 张量最大维度数 */
 #define MAX_TENSOR_DIMS 4
 
-static int tensor_dim_count_is_supported(size_t dim_count)
-{
+static int tensor_dim_count_is_supported(size_t dim_count) {
     return dim_count >= 2U && dim_count <= (size_t)MAX_TENSOR_DIMS;
 }
 
 /* ========== 错误处理 ========== */
 /*
  * 谓词：ORT 调用是否失败。失败时打印原因并释放 status 后返回 1，成功返回 0。
- * 具体 KADD_* 错误码由调用方按所处阶段（加载 / 推理）决定，故本函数不返回错误码。
+ * 具体 KADD_* 错误码由调用方按所处阶段（加载 /
+ * 推理）决定，故本函数不返回错误码。
  */
-static int check_ort_status(const OrtApi *api, OrtStatus *status, const char *msg)
-{
+static int check_ort_status(const OrtApi *api, OrtStatus *status,
+                            const char *msg) {
     if (!status) {
         return 0;
     }
-    fprintf(stderr, "[kadd_inference] ERROR: %s: %s\n", msg, api->GetErrorMessage(status));
+    fprintf(stderr, "[kadd_inference] ERROR: %s: %s\n", msg,
+            api->GetErrorMessage(status));
     (void)api->ReleaseStatus(status);
     return 1;
 }
 
 /* ========== 初始化 ========== */
-static int init_ort_api(kadd_inference_engine_t *e)
-{
+static int init_ort_api(kadd_inference_engine_t *e) {
     if (!g_ort_api) {
         const OrtApiBase *api_base = OrtGetApiBase();
         if (!api_base) {
@@ -92,7 +92,8 @@ static int init_ort_api(kadd_inference_engine_t *e)
 
         // ONNX Runtime 1.28.0+ 支持 API 版本 28+
         // 从编译时最高版本向下回退，找到运行时支持的最高版本
-        for (int version = ORT_API_VERSION; version >= ORT_MIN_API_VERSION; version--) {
+        for (int version = ORT_API_VERSION; version >= ORT_MIN_API_VERSION;
+             version--) {
             g_ort_api = api_base->GetApi(version);
             if (g_ort_api) {
                 break;
@@ -107,11 +108,11 @@ static int init_ort_api(kadd_inference_engine_t *e)
     return KADD_SUCCESS;
 }
 
-static int init_ort_env(kadd_inference_engine_t *e)
-{
-    LOCK_ORT();  /* [FIX REPORT-2026-0000008] Thread-safe ref counting */
+static int init_ort_env(kadd_inference_engine_t *e) {
+    LOCK_ORT(); /* [FIX REPORT-2026-0000008] Thread-safe ref counting */
     if (!g_ort_env) {
-        OrtStatus *status = e->api->CreateEnv(ORT_LOGGING_LEVEL_ERROR, "inference", &g_ort_env);
+        OrtStatus *status =
+            e->api->CreateEnv(ORT_LOGGING_LEVEL_ERROR, "inference", &g_ort_env);
         if (check_ort_status(e->api, status, "CreateEnv")) {
             UNLOCK_ORT();
             return KADD_ERROR_NOT_INIT;
@@ -124,35 +125,39 @@ static int init_ort_env(kadd_inference_engine_t *e)
 }
 
 /* ========== IO 名称检测 ========== */
-static char *get_io_name(kadd_inference_engine_t *e, int is_output)
-{
+static char *get_io_name(kadd_inference_engine_t *e, int is_output) {
     OrtAllocator *allocator = NULL;
     OrtStatus *status = e->api->GetAllocatorWithDefaultOptions(&allocator);
-    if (status) {
+    if (check_ort_status(e->api, status, "GetAllocatorWithDefaultOptions")) {
         return NULL;
     }
 
     char *name = NULL;
     if (is_output) {
-        /* 获取输出数量，取最后一个输出（如 TreeEnsembleClassifier 输出 [label, probabilities]，取 probabilities） */
+        /* 获取输出数量，取最后一个输出（如 TreeEnsembleClassifier 输出 [label,
+         * probabilities]，取 probabilities） */
         size_t output_count = 0;
         status = e->api->SessionGetOutputCount(e->session, &output_count);
-        if (status) {
+        if (check_ort_status(e->api, status, "SessionGetOutputCount")) {
             return NULL;
         }
         size_t idx = (output_count > 0) ? (output_count - 1) : 0;
-        status = e->api->SessionGetOutputName(e->session, idx, allocator, &name);
+        status =
+            e->api->SessionGetOutputName(e->session, idx, allocator, &name);
     } else {
         status = e->api->SessionGetInputName(e->session, 0, allocator, &name);
     }
-    if (status) {
+    if (check_ort_status(e->api, status,
+                         is_output ? "SessionGetOutputName"
+                                   : "SessionGetInputName")) {
         return NULL;
     }
 
     /* [HARDEN white_box_test_047] 指针返回值必须先校验再使用：
-     * 1) strdup(NULL) 为未定义行为，ORT 虽约定 status 成功时 name 非空，仍加防御；
-     * 2) strdup 堆耗尽时返回 NULL，记录日志后返回 NULL，由唯一调用方
-     *    detect_io_names 判空兜底（返回 -1 → 加载 fail-closed），契约不再依赖隐式约定。 */
+     * 1) strdup(NULL) 为未定义行为，ORT 虽约定 status 成功时 name
+     * 非空，仍加防御； 2) strdup 堆耗尽时返回 NULL，记录日志后返回
+     * NULL，由唯一调用方 detect_io_names 判空兜底（返回 -1 → 加载
+     * fail-closed），契约不再依赖隐式约定。 */
     if (name == NULL) {
         return NULL;
     }
@@ -161,7 +166,8 @@ static char *get_io_name(kadd_inference_engine_t *e, int is_output)
         fprintf(stderr, "[kadd_inference] ERROR: strdup failed for %s name\n",
                 is_output ? "output" : "input");
     }
-    /* AllocatorFree 带 warn_unused_result 属性，(void) 强转无法消除告警，需接收并释放返回状态 */
+    /* AllocatorFree 带 warn_unused_result 属性，(void)
+     * 强转无法消除告警，需接收并释放返回状态 */
     OrtStatus *free_status = e->api->AllocatorFree(allocator, name);
     if (free_status) {
         (void)e->api->ReleaseStatus(free_status);
@@ -169,16 +175,15 @@ static char *get_io_name(kadd_inference_engine_t *e, int is_output)
     return result;
 }
 
-static int detect_io_names(kadd_inference_engine_t *e)
-{
+static int detect_io_names(kadd_inference_engine_t *e) {
     e->input_name = get_io_name(e, 0);
     e->output_name = get_io_name(e, 1);
-    return (e->input_name && e->output_name) ? KADD_SUCCESS : KADD_ERROR_MODEL_LOAD_FAILED;
+    return (e->input_name && e->output_name) ? KADD_SUCCESS
+                                             : KADD_ERROR_MODEL_LOAD_FAILED;
 }
 
 /* ========== 获取模型输入维度 ========== */
-static int get_model_input_dim(kadd_inference_engine_t *e)
-{
+static int get_model_input_dim(kadd_inference_engine_t *e) {
     OrtTypeInfo *type_info = NULL;
     const OrtTensorTypeAndShapeInfo *tensor_info = NULL;
     OrtStatus *status = NULL;
@@ -207,11 +212,11 @@ static int get_model_input_dim(kadd_inference_engine_t *e)
 
     /* Warmup allocates feature_dim floats before predict-time validation,
      * so the load path must reject invalid dimensions here. */
-    if (dims[1] <= 0 ||
-        dims[1] > (int64_t)KADD_INFERENCE_MAX_FEATURE_DIM) {
-        fprintf(stderr,
-                "[kadd_inference] ERROR: Invalid model input feature_dim=%lld\n",
-                (long long)dims[1]);
+    if (dims[1] <= 0 || dims[1] > (int64_t)KADD_INFERENCE_MAX_FEATURE_DIM) {
+        fprintf(
+            stderr,
+            "[kadd_inference] ERROR: Invalid model input feature_dim=%lld\n",
+            (long long)dims[1]);
         (void)e->api->ReleaseTypeInfo(type_info);
         return KADD_ERROR_INVALID_PARAM;
     }
@@ -224,29 +229,32 @@ cleanup:
     if (status) {
         (void)e->api->ReleaseStatus(status);
     }
-    fprintf(stderr, "[kadd_inference] ERROR: Failed to cast type info to tensor info\n");
+    fprintf(
+        stderr,
+        "[kadd_inference] ERROR: Failed to cast type info to tensor info\n");
     (void)e->api->ReleaseTypeInfo(type_info);
     return KADD_ERROR_MODEL_LOAD_FAILED;
 }
 
 /* ========== 获取模型输出维度 ========== */
-static void get_model_output_dim(kadd_inference_engine_t *e)
-{
+static void get_model_output_dim(kadd_inference_engine_t *e) {
     OrtTypeInfo *out_type_info = NULL;
     const OrtTensorTypeAndShapeInfo *out_tensor_info = NULL;
     OrtStatus *out_status = NULL;
     size_t out_dim_count = 0;
     int64_t out_dims[MAX_TENSOR_DIMS] = {0};
 
-    e->output_dim = 2;  /* 默认 fallback */
+    e->output_dim = 2; /* 默认 fallback */
 
-    out_status = e->api->SessionGetOutputTypeInfo(e->session, 0, &out_type_info);
+    out_status =
+        e->api->SessionGetOutputTypeInfo(e->session, 0, &out_type_info);
     if (out_status) {
         (void)e->api->ReleaseStatus(out_status);
         return;
     }
 
-    out_status = e->api->CastTypeInfoToTensorInfo(out_type_info, &out_tensor_info);
+    out_status =
+        e->api->CastTypeInfoToTensorInfo(out_type_info, &out_tensor_info);
     if (out_status) {
         (void)e->api->ReleaseStatus(out_status);
         (void)e->api->ReleaseTypeInfo(out_type_info);
@@ -255,12 +263,15 @@ static void get_model_output_dim(kadd_inference_engine_t *e)
 
     out_status = e->api->GetDimensionsCount(out_tensor_info, &out_dim_count);
     if (!out_status && tensor_dim_count_is_supported(out_dim_count)) {
-        out_status = e->api->GetDimensions(out_tensor_info, out_dims, out_dim_count);
+        out_status =
+            e->api->GetDimensions(out_tensor_info, out_dims, out_dim_count);
         if (!out_status && out_dims[1] > 0) {
             e->output_dim = (int)out_dims[1];
         }
     }
-    if (out_status) { (void)e->api->ReleaseStatus(out_status); }
+    if (out_status) {
+        (void)e->api->ReleaseStatus(out_status);
+    }
     (void)e->api->ReleaseTypeInfo(out_type_info);
 }
 
@@ -283,11 +294,10 @@ static void get_model_output_dim(kadd_inference_engine_t *e)
  */
 #define KADD_ORT_DEFAULT_INTRA_OP_THREADS 8
 #define KADD_ORT_DEFAULT_INTER_OP_THREADS 1
-#define KADD_ORT_INTRA_OP_ENV             "KADD_ORT_INTRA_OP_THREADS"
-#define KADD_ORT_INTER_OP_ENV             "KADD_ORT_INTER_OP_THREADS"
+#define KADD_ORT_INTRA_OP_ENV "KADD_ORT_INTRA_OP_THREADS"
+#define KADD_ORT_INTER_OP_ENV "KADD_ORT_INTER_OP_THREADS"
 
-static int ort_thread_count_from_env(const char *name, int fallback)
-{
+static int ort_thread_count_from_env(const char *name, int fallback) {
     const char *value = getenv(name);
     if (value == NULL || value[0] == '\0') {
         return fallback;
@@ -296,10 +306,10 @@ static int ort_thread_count_from_env(const char *name, int fallback)
     char *end = NULL;
     const long parsed = strtol(value, &end, 10);
     /* 只接受纯十进制整数（不允许前后空白与任何后缀），文法与文档保持一致 */
-    if (value[0] < '0' || value[0] > '9' ||
-        end == value || end == NULL || *end != '\0' ||
-        parsed < 1L || parsed > 1024L) {
-        fprintf(stderr, "[kadd_inference] WARN: 忽略非法的 %s=\"%s\"，回退默认值 %d\n",
+    if (value[0] < '0' || value[0] > '9' || end == value || end == NULL ||
+        *end != '\0' || parsed < 1L || parsed > 1024L) {
+        fprintf(stderr,
+                "[kadd_inference] WARN: 忽略非法的 %s=\"%s\"，回退默认值 %d\n",
                 name, value, fallback);
         return fallback;
     }
@@ -307,23 +317,23 @@ static int ort_thread_count_from_env(const char *name, int fallback)
 }
 
 /* ========== 创建 ONNX Runtime Session ========== */
-static int create_ort_session(kadd_inference_engine_t *e, const char *model_path)
-{
+static int create_ort_session(kadd_inference_engine_t *e,
+                              const char *model_path) {
     OrtSessionOptions *options = NULL;
     OrtStatus *status = e->api->CreateSessionOptions(&options);
     if (status) {
-            goto cleanup;
-        }
+        goto cleanup;
+    }
 
     status = e->api->SetSessionExecutionMode(options, ORT_SEQUENTIAL);
     if (status) {
-            goto cleanup_options;
-        }
+        goto cleanup_options;
+    }
 
     status = e->api->SetSessionGraphOptimizationLevel(options, ORT_ENABLE_ALL);
     if (status) {
-            goto cleanup_options;
-        }
+        goto cleanup_options;
+    }
 
     /* 线程数：设置失败不视为致命错误，仅告警并沿用 ORT 默认值，
      * 避免因个别 ORT 版本不接受该配置而导致模型完全不可用。 */
@@ -333,7 +343,8 @@ static int create_ort_session(kadd_inference_engine_t *e, const char *model_path
             ort_thread_count_from_env(KADD_ORT_INTRA_OP_ENV,
                                       KADD_ORT_DEFAULT_INTRA_OP_THREADS));
         if (thread_status) {
-            fprintf(stderr, "[kadd_inference] WARN: SetIntraOpNumThreads 失败: %s\n",
+            fprintf(stderr,
+                    "[kadd_inference] WARN: SetIntraOpNumThreads 失败: %s\n",
                     e->api->GetErrorMessage(thread_status));
             (void)e->api->ReleaseStatus(thread_status);
         }
@@ -343,7 +354,8 @@ static int create_ort_session(kadd_inference_engine_t *e, const char *model_path
             ort_thread_count_from_env(KADD_ORT_INTER_OP_ENV,
                                       KADD_ORT_DEFAULT_INTER_OP_THREADS));
         if (thread_status) {
-            fprintf(stderr, "[kadd_inference] WARN: SetInterOpNumThreads 失败: %s\n",
+            fprintf(stderr,
+                    "[kadd_inference] WARN: SetInterOpNumThreads 失败: %s\n",
                     e->api->GetErrorMessage(thread_status));
             (void)e->api->ReleaseStatus(thread_status);
         }
@@ -352,44 +364,58 @@ static int create_ort_session(kadd_inference_engine_t *e, const char *model_path
     status = e->api->CreateSession(e->env, model_path, options, &e->session);
     (void)e->api->ReleaseSessionOptions(options);
     if (status) {
-            goto cleanup;
-        }
+        goto cleanup;
+    }
 
-    status = e->api->CreateMemoryInfo("Cpu", OrtArenaAllocator, 0, OrtMemTypeDefault, &e->memory_info);
+    status = e->api->CreateMemoryInfo("Cpu", OrtArenaAllocator, 0,
+                                      OrtMemTypeDefault, &e->memory_info);
     if (status) {
-            goto cleanup_session;
-        }
+        goto cleanup_session;
+    }
 
     return KADD_SUCCESS;
 
 cleanup_session:
     (void)e->api->ReleaseSession(e->session);
     e->session = NULL;
-    return KADD_ERROR_MODEL_LOAD_FAILED;
+    /* 复用 cleanup 释放 status */
+    goto cleanup;
 
 cleanup_options:
     (void)e->api->ReleaseSessionOptions(options);
 cleanup:
     if (status) {
-        fprintf(stderr, "[kadd_inference] ERROR: %s\n", e->api->GetErrorMessage(status));
+        fprintf(stderr, "[kadd_inference] ERROR: %s\n",
+                e->api->GetErrorMessage(status));
         (void)e->api->ReleaseStatus(status);
     }
     return KADD_ERROR_MODEL_LOAD_FAILED;
 }
 
 /* ========== 清理引擎资源 ========== */
-static void release_engine_resources(kadd_inference_engine_t *e)
-{
+static void release_engine_resources(kadd_inference_engine_t *e) {
     if (!e) {
         return;
     }
 
-    if (e->input_name) { free(e->input_name); e->input_name = NULL; }
-    if (e->output_name) { free(e->output_name); e->output_name = NULL; }
+    if (e->input_name) {
+        free(e->input_name);
+        e->input_name = NULL;
+    }
+    if (e->output_name) {
+        free(e->output_name);
+        e->output_name = NULL;
+    }
 
     if (e->api) {
-        if (e->memory_info) { (void)e->api->ReleaseMemoryInfo(e->memory_info); e->memory_info = NULL; }
-        if (e->session) { (void)e->api->ReleaseSession(e->session); e->session = NULL; }
+        if (e->memory_info) {
+            (void)e->api->ReleaseMemoryInfo(e->memory_info);
+            e->memory_info = NULL;
+        }
+        if (e->session) {
+            (void)e->api->ReleaseSession(e->session);
+            e->session = NULL;
+        }
     }
 }
 
@@ -400,9 +426,9 @@ static void release_engine_resources(kadd_inference_engine_t *e)
  * model_path 必须非 NULL。
  */
 static int load_engine_internal(kadd_inference_engine_t **engine,
-                                const char *model_path)
-{
-    kadd_inference_engine_t *e = (kadd_inference_engine_t *)calloc(1, sizeof(*e));
+                                const char *model_path) {
+    kadd_inference_engine_t *e =
+        (kadd_inference_engine_t *)calloc(1, sizeof(*e));
     if (!e) {
         return KADD_ERROR_OUT_OF_MEMORY;
     }
@@ -419,16 +445,19 @@ static int load_engine_internal(kadd_inference_engine_t **engine,
         kadd_inference_engine_free(&e);
         return KADD_ERROR_MODEL_LOAD_FAILED;
     }
-    get_model_output_dim(e);  /* 非致命，失败则使用默认值 */
+    get_model_output_dim(e); /* 非致命，失败则使用默认值 */
 
     /* warmup */
     float *warmup_features = (float *)calloc(e->feature_dim, sizeof(float));
     if (warmup_features) {
         float warmup_prob = 0.0f;
-        int warmup_ret = kadd_inference_predict(e, warmup_features, &warmup_prob);
+        int warmup_ret =
+            kadd_inference_predict(e, warmup_features, &warmup_prob);
         free(warmup_features);
         if (warmup_ret != KADD_SUCCESS) {
-            fprintf(stderr, "[kadd_inference] ERROR: Warmup inference failed (feature_dim=%d)\n",
+            fprintf(stderr,
+                    "[kadd_inference] ERROR: Warmup inference failed "
+                    "(feature_dim=%d)\n",
                     e->feature_dim);
             kadd_inference_engine_free(&e);
             return KADD_ERROR_MODEL_LOAD_FAILED;
@@ -440,9 +469,8 @@ static int load_engine_internal(kadd_inference_engine_t **engine,
 }
 
 int kadd_inference_engine_load(kadd_inference_engine_t **engine,
-                                const char *config_file,
-                                kadd_inference_type_t type)
-{
+                               const char *config_file,
+                               kadd_inference_type_t type) {
     if (!engine || !config_file) {
         return KADD_ERROR_NULL_PTR;
     }
@@ -468,8 +496,7 @@ int kadd_inference_engine_load(kadd_inference_engine_t **engine,
 }
 
 int kadd_inference_engine_load_from_path(kadd_inference_engine_t **engine,
-                                          const char *model_path)
-{
+                                         const char *model_path) {
     if (!engine || !model_path) {
         return KADD_ERROR_NULL_PTR;
     }
@@ -478,19 +505,14 @@ int kadd_inference_engine_load_from_path(kadd_inference_engine_t **engine,
 }
 
 int kadd_inference_predict(kadd_inference_engine_t *engine,
-                           const float *features,
-                           float *probability)
-{
+                           const float *features, float *probability) {
     /* 单样本推理是批量推理的特例：n=1, batch_size=1 */
     return kadd_inference_predict_batch(engine, features, 1, probability, 1);
 }
 
 int kadd_inference_predict_batch(kadd_inference_engine_t *engine,
-                                  const float *features,
-                                  int n,
-                                  float *probabilities,
-                                  int batch_size)
-{
+                                 const float *features, int n,
+                                 float *probabilities, int batch_size) {
     if (!engine || !features || !probabilities) {
         return KADD_ERROR_NULL_PTR;
     }
@@ -498,19 +520,25 @@ int kadd_inference_predict_batch(kadd_inference_engine_t *engine,
         return KADD_ERROR_INVALID_PARAM;
     }
 
-    int eff_batch = (batch_size <= 0 || batch_size > KADD_INFERENCE_MAX_BATCH_SIZE)
-                    ? KADD_INFERENCE_DEFAULT_BATCH_SIZE : batch_size;
+    int eff_batch =
+        (batch_size <= 0 || batch_size > KADD_INFERENCE_MAX_BATCH_SIZE)
+            ? KADD_INFERENCE_DEFAULT_BATCH_SIZE
+            : batch_size;
 
     for (int i = 0; i < n; i += eff_batch) {
         int cur = (i + eff_batch < n) ? eff_batch : (n - i);
 
         /* [FIX REPORT-2026-0000014] Integer overflow checks */
-        if (engine->feature_dim <= 0 || engine->feature_dim > KADD_INFERENCE_MAX_FEATURE_DIM) {
-            fprintf(stderr, "[kadd_inference] ERROR: Invalid feature_dim=%d\n", engine->feature_dim);
+        if (engine->feature_dim <= 0 ||
+            engine->feature_dim > KADD_INFERENCE_MAX_FEATURE_DIM) {
+            fprintf(stderr, "[kadd_inference] ERROR: Invalid feature_dim=%d\n",
+                    engine->feature_dim);
             return KADD_ERROR_INVALID_PARAM;
         }
         if ((size_t)cur > SIZE_MAX / (size_t)engine->feature_dim) {
-            fprintf(stderr, "[kadd_inference] ERROR: cur*feature_dim overflow (cur=%d, dim=%d)\n",
+            fprintf(stderr,
+                    "[kadd_inference] ERROR: cur*feature_dim overflow (cur=%d, "
+                    "dim=%d)\n",
                     cur, engine->feature_dim);
             return KADD_ERROR_INVALID_PARAM;
         }
@@ -524,9 +552,10 @@ int kadd_inference_predict_batch(kadd_inference_engine_t *engine,
         int64_t shape[] = {cur, engine->feature_dim};
         OrtValue *input = NULL;
         OrtStatus *status = engine->api->CreateTensorWithDataAsOrtValue(
-            engine->memory_info, (void *)(features + (size_t)i * engine->feature_dim),
-            total_elems * sizeof(float),
-            shape, 2, ONNX_TENSOR_ELEMENT_DATA_TYPE_FLOAT, &input);
+            engine->memory_info,
+            (void *)(features + (size_t)i * engine->feature_dim),
+            total_elems * sizeof(float), shape, 2,
+            ONNX_TENSOR_ELEMENT_DATA_TYPE_FLOAT, &input);
         if (check_ort_status(engine->api, status, "CreateTensor")) {
             return KADD_ERROR_INFERENCE_FAILED;
         }
@@ -536,8 +565,8 @@ int kadd_inference_predict_batch(kadd_inference_engine_t *engine,
         OrtValue *output = NULL;
 
         status = engine->api->Run(engine->session, NULL, input_names,
-                                (const OrtValue *const *)&input, 1,
-                                output_names, 1, &output);
+                                  (const OrtValue *const *)&input, 1,
+                                  output_names, 1, &output);
         (void)engine->api->ReleaseValue(input);
         if (check_ort_status(engine->api, status, "Run")) {
             return KADD_ERROR_INFERENCE_FAILED;
@@ -550,9 +579,12 @@ int kadd_inference_predict_batch(kadd_inference_engine_t *engine,
             return KADD_ERROR_INFERENCE_FAILED;
         }
 
-        /* [FIX REPORT-2026-0000011] Validate output_dim for safe column access */
+        /* [FIX REPORT-2026-0000011] Validate output_dim for safe column access
+         */
         if (engine->output_dim < 2) {
-            fprintf(stderr, "[kadd_inference] ERROR: output_dim=%d < 2, cannot access column 1\n",
+            fprintf(stderr,
+                    "[kadd_inference] ERROR: output_dim=%d < 2, cannot access "
+                    "column 1\n",
                     engine->output_dim);
             (void)engine->api->ReleaseValue(output);
             return KADD_ERROR_INFERENCE_FAILED;
@@ -566,16 +598,14 @@ int kadd_inference_predict_batch(kadd_inference_engine_t *engine,
     return KADD_SUCCESS;
 }
 
-int kadd_inference_engine_get_feature_dim(kadd_inference_engine_t *engine)
-{
+int kadd_inference_engine_get_feature_dim(kadd_inference_engine_t *engine) {
     if (!engine) {
         return KADD_ERROR_NULL_PTR;
     }
     return engine->feature_dim;
 }
 
-void kadd_inference_engine_free(kadd_inference_engine_t **engine)
-{
+void kadd_inference_engine_free(kadd_inference_engine_t **engine) {
     if (!engine || !*engine) {
         return;
     }
@@ -583,7 +613,7 @@ void kadd_inference_engine_free(kadd_inference_engine_t **engine)
 
     release_engine_resources(handle);
 
-    LOCK_ORT();  /* [FIX REPORT-2026-0000008] Thread-safe ref counting */
+    LOCK_ORT(); /* [FIX REPORT-2026-0000008] Thread-safe ref counting */
     g_ort_env_ref_count--;
     if (g_ort_env_ref_count == 0 && g_ort_env) {
         (void)g_ort_api->ReleaseEnv(g_ort_env);
@@ -595,4 +625,3 @@ void kadd_inference_engine_free(kadd_inference_engine_t **engine)
     /* 清空调用者句柄，消除悬空句柄导致的 UAF / double-free */
     *engine = NULL;
 }
-

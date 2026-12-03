@@ -27,7 +27,8 @@
  * SOURCES 列表，从而对现有构建零影响。全部运算使用 uint32_t/uint64_t，
  * 不涉及有符号溢出，与 -ftrapv 编译选项兼容。
  *
- * 已用 NIST FIPS 180-4 / RFC 4231 标准测试向量验证（见 tests/test_rf_engine_gtest.cpp）。
+ * 已用 NIST FIPS 180-4 / RFC 4231 标准测试向量验证（见
+ * tests/test_rf_engine_gtest.cpp）。
  */
 #ifndef KADD_HMAC_SHA256_H
 #define KADD_HMAC_SHA256_H
@@ -44,86 +45,75 @@
 #endif
 
 #define KADD_SHA256_DIGEST_SIZE 32U
-#define KADD_SHA256_BLOCK_SIZE  64U
+#define KADD_SHA256_BLOCK_SIZE 64U
 
 typedef struct {
     uint32_t state[8];
     uint64_t bitlen;
-    uint8_t  buf[KADD_SHA256_BLOCK_SIZE];
-    size_t   buf_len;
+    uint8_t buf[KADD_SHA256_BLOCK_SIZE];
+    size_t buf_len;
 } kadd_sha256_ctx;
 
 static KADD_HMAC_MAYBE_UNUSED const uint32_t g_kadd_sha256_k[64] = {
-    0x428a2f98U, 0x71374491U, 0xb5c0fbcfU, 0xe9b5dba5U,
-    0x3956c25bU, 0x59f111f1U, 0x923f82a4U, 0xab1c5ed5U,
-    0xd807aa98U, 0x12835b01U, 0x243185beU, 0x550c7dc3U,
-    0x72be5d74U, 0x80deb1feU, 0x9bdc06a7U, 0xc19bf174U,
-    0xe49b69c1U, 0xefbe4786U, 0x0fc19dc6U, 0x240ca1ccU,
-    0x2de92c6fU, 0x4a7484aaU, 0x5cb0a9dcU, 0x76f988daU,
-    0x983e5152U, 0xa831c66dU, 0xb00327c8U, 0xbf597fc7U,
-    0xc6e00bf3U, 0xd5a79147U, 0x06ca6351U, 0x14292967U,
-    0x27b70a85U, 0x2e1b2138U, 0x4d2c6dfcU, 0x53380d13U,
-    0x650a7354U, 0x766a0abbU, 0x81c2c92eU, 0x92722c85U,
-    0xa2bfe8a1U, 0xa81a664bU, 0xc24b8b70U, 0xc76c51a3U,
-    0xd192e819U, 0xd6990624U, 0xf40e3585U, 0x106aa070U,
-    0x19a4c116U, 0x1e376c08U, 0x2748774cU, 0x34b0bcb5U,
-    0x391c0cb3U, 0x4ed8aa4aU, 0x5b9cca4fU, 0x682e6ff3U,
-    0x748f82eeU, 0x78a5636fU, 0x84c87814U, 0x8cc70208U,
-    0x90befffaU, 0xa4506cebU, 0xbef9a3f7U, 0xc67178f2U
-};
+    0x428a2f98U, 0x71374491U, 0xb5c0fbcfU, 0xe9b5dba5U, 0x3956c25bU,
+    0x59f111f1U, 0x923f82a4U, 0xab1c5ed5U, 0xd807aa98U, 0x12835b01U,
+    0x243185beU, 0x550c7dc3U, 0x72be5d74U, 0x80deb1feU, 0x9bdc06a7U,
+    0xc19bf174U, 0xe49b69c1U, 0xefbe4786U, 0x0fc19dc6U, 0x240ca1ccU,
+    0x2de92c6fU, 0x4a7484aaU, 0x5cb0a9dcU, 0x76f988daU, 0x983e5152U,
+    0xa831c66dU, 0xb00327c8U, 0xbf597fc7U, 0xc6e00bf3U, 0xd5a79147U,
+    0x06ca6351U, 0x14292967U, 0x27b70a85U, 0x2e1b2138U, 0x4d2c6dfcU,
+    0x53380d13U, 0x650a7354U, 0x766a0abbU, 0x81c2c92eU, 0x92722c85U,
+    0xa2bfe8a1U, 0xa81a664bU, 0xc24b8b70U, 0xc76c51a3U, 0xd192e819U,
+    0xd6990624U, 0xf40e3585U, 0x106aa070U, 0x19a4c116U, 0x1e376c08U,
+    0x2748774cU, 0x34b0bcb5U, 0x391c0cb3U, 0x4ed8aa4aU, 0x5b9cca4fU,
+    0x682e6ff3U, 0x748f82eeU, 0x78a5636fU, 0x84c87814U, 0x8cc70208U,
+    0x90befffaU, 0xa4506cebU, 0xbef9a3f7U, 0xc67178f2U};
 
-static KADD_HMAC_MAYBE_UNUSED uint32_t kadd_rotr32(uint32_t x, uint32_t n)
-{
+static KADD_HMAC_MAYBE_UNUSED uint32_t kadd_rotr32(uint32_t x, uint32_t n) {
     return (x >> n) | (x << (32U - n));
 }
 
-static KADD_HMAC_MAYBE_UNUSED uint32_t kadd_sha256_ch(uint32_t x, uint32_t y, uint32_t z)
-{
+static KADD_HMAC_MAYBE_UNUSED uint32_t kadd_sha256_ch(uint32_t x, uint32_t y,
+                                                      uint32_t z) {
     return (x & y) ^ ((~x) & z);
 }
 
-static KADD_HMAC_MAYBE_UNUSED uint32_t kadd_sha256_maj(uint32_t x, uint32_t y, uint32_t z)
-{
+static KADD_HMAC_MAYBE_UNUSED uint32_t kadd_sha256_maj(uint32_t x, uint32_t y,
+                                                       uint32_t z) {
     return (x & y) ^ (x & z) ^ (y & z);
 }
 
-static KADD_HMAC_MAYBE_UNUSED uint32_t kadd_sha256_sigma0(uint32_t x)
-{
+static KADD_HMAC_MAYBE_UNUSED uint32_t kadd_sha256_sigma0(uint32_t x) {
     return kadd_rotr32(x, 2) ^ kadd_rotr32(x, 13) ^ kadd_rotr32(x, 22);
 }
 
-static KADD_HMAC_MAYBE_UNUSED uint32_t kadd_sha256_sigma1(uint32_t x)
-{
+static KADD_HMAC_MAYBE_UNUSED uint32_t kadd_sha256_sigma1(uint32_t x) {
     return kadd_rotr32(x, 6) ^ kadd_rotr32(x, 11) ^ kadd_rotr32(x, 25);
 }
 
-static KADD_HMAC_MAYBE_UNUSED uint32_t kadd_sha256_gamma0(uint32_t x)
-{
+static KADD_HMAC_MAYBE_UNUSED uint32_t kadd_sha256_gamma0(uint32_t x) {
     return kadd_rotr32(x, 7) ^ kadd_rotr32(x, 18) ^ (x >> 3);
 }
 
-static KADD_HMAC_MAYBE_UNUSED uint32_t kadd_sha256_gamma1(uint32_t x)
-{
+static KADD_HMAC_MAYBE_UNUSED uint32_t kadd_sha256_gamma1(uint32_t x) {
     return kadd_rotr32(x, 17) ^ kadd_rotr32(x, 19) ^ (x >> 10);
 }
 
-static KADD_HMAC_MAYBE_UNUSED uint32_t kadd_read_be32(const uint8_t *p)
-{
+static KADD_HMAC_MAYBE_UNUSED uint32_t kadd_read_be32(const uint8_t *p) {
     return ((uint32_t)p[0] << 24) | ((uint32_t)p[1] << 16) |
-           ((uint32_t)p[2] << 8)  | ((uint32_t)p[3]);
+           ((uint32_t)p[2] << 8) | ((uint32_t)p[3]);
 }
 
-static KADD_HMAC_MAYBE_UNUSED void kadd_write_be32(uint8_t *p, uint32_t v)
-{
+static KADD_HMAC_MAYBE_UNUSED void kadd_write_be32(uint8_t *p, uint32_t v) {
     p[0] = (uint8_t)(v >> 24);
     p[1] = (uint8_t)(v >> 16);
     p[2] = (uint8_t)(v >> 8);
     p[3] = (uint8_t)(v);
 }
 
-static KADD_HMAC_MAYBE_UNUSED void kadd_sha256_transform(kadd_sha256_ctx *ctx,
-                                  const uint8_t block[KADD_SHA256_BLOCK_SIZE])
-{
+static KADD_HMAC_MAYBE_UNUSED void
+kadd_sha256_transform(kadd_sha256_ctx *ctx,
+                      const uint8_t block[KADD_SHA256_BLOCK_SIZE]) {
     uint32_t w[64];
     uint32_t i;
 
@@ -131,8 +121,8 @@ static KADD_HMAC_MAYBE_UNUSED void kadd_sha256_transform(kadd_sha256_ctx *ctx,
         w[i] = kadd_read_be32(block + (size_t)i * 4U);
     }
     for (i = 16U; i < 64U; i++) {
-        w[i] = w[i - 16] + kadd_sha256_gamma0(w[i - 15]) +
-               w[i - 7] + kadd_sha256_gamma1(w[i - 2]);
+        w[i] = w[i - 16] + kadd_sha256_gamma0(w[i - 15]) + w[i - 7] +
+               kadd_sha256_gamma1(w[i - 2]);
     }
 
     uint32_t a = ctx->state[0];
@@ -145,8 +135,8 @@ static KADD_HMAC_MAYBE_UNUSED void kadd_sha256_transform(kadd_sha256_ctx *ctx,
     uint32_t h = ctx->state[7];
 
     for (i = 0; i < 64U; i++) {
-        const uint32_t t1 = h + kadd_sha256_sigma1(e) + kadd_sha256_ch(e, f, g) +
-                            g_kadd_sha256_k[i] + w[i];
+        const uint32_t t1 = h + kadd_sha256_sigma1(e) +
+                            kadd_sha256_ch(e, f, g) + g_kadd_sha256_k[i] + w[i];
         const uint32_t t2 = kadd_sha256_sigma0(a) + kadd_sha256_maj(a, b, c);
         h = g;
         g = f;
@@ -172,8 +162,7 @@ static KADD_HMAC_MAYBE_UNUSED void kadd_sha256_transform(kadd_sha256_ctx *ctx,
  * @brief 擦除敏感内存（volatile 逐字节写，防止编译器把清零优化掉）
  * [FIX 安全函数整改] 统一替代 memset 清零敏感数据，与项目其他代码一致
  */
-static KADD_HMAC_MAYBE_UNUSED void kadd_secure_wipe(void *p, size_t len)
-{
+static KADD_HMAC_MAYBE_UNUSED void kadd_secure_wipe(void *p, size_t len) {
     volatile uint8_t *vp = (volatile uint8_t *)p;
     if (vp == NULL) {
         return;
@@ -183,8 +172,7 @@ static KADD_HMAC_MAYBE_UNUSED void kadd_secure_wipe(void *p, size_t len)
     }
 }
 
-static KADD_HMAC_MAYBE_UNUSED void kadd_sha256_init(kadd_sha256_ctx *ctx)
-{
+static KADD_HMAC_MAYBE_UNUSED void kadd_sha256_init(kadd_sha256_ctx *ctx) {
     ctx->state[0] = 0x6a09e667U;
     ctx->state[1] = 0xbb67ae85U;
     ctx->state[2] = 0x3c6ef372U;
@@ -197,8 +185,8 @@ static KADD_HMAC_MAYBE_UNUSED void kadd_sha256_init(kadd_sha256_ctx *ctx)
     ctx->buf_len = 0U;
 }
 
-static KADD_HMAC_MAYBE_UNUSED void kadd_sha256_update(kadd_sha256_ctx *ctx, const uint8_t *data, size_t len)
-{
+static KADD_HMAC_MAYBE_UNUSED void
+kadd_sha256_update(kadd_sha256_ctx *ctx, const uint8_t *data, size_t len) {
     for (size_t i = 0; i < len; i++) {
         ctx->buf[ctx->buf_len++] = data[i];
         if (ctx->buf_len == KADD_SHA256_BLOCK_SIZE) {
@@ -209,9 +197,8 @@ static KADD_HMAC_MAYBE_UNUSED void kadd_sha256_update(kadd_sha256_ctx *ctx, cons
     }
 }
 
-static KADD_HMAC_MAYBE_UNUSED void kadd_sha256_final(kadd_sha256_ctx *ctx,
-                              uint8_t out[KADD_SHA256_DIGEST_SIZE])
-{
+static KADD_HMAC_MAYBE_UNUSED void
+kadd_sha256_final(kadd_sha256_ctx *ctx, uint8_t out[KADD_SHA256_DIGEST_SIZE]) {
     const uint64_t total_bits = ctx->bitlen + (uint64_t)ctx->buf_len * 8U;
 
     ctx->buf[ctx->buf_len++] = 0x80U;
@@ -237,9 +224,9 @@ static KADD_HMAC_MAYBE_UNUSED void kadd_sha256_final(kadd_sha256_ctx *ctx,
     kadd_secure_wipe(ctx, sizeof(*ctx));
 }
 
-static KADD_HMAC_MAYBE_UNUSED void kadd_sha256(const uint8_t *data, size_t len,
-                        uint8_t out[KADD_SHA256_DIGEST_SIZE])
-{
+static KADD_HMAC_MAYBE_UNUSED void
+kadd_sha256(const uint8_t *data, size_t len,
+            uint8_t out[KADD_SHA256_DIGEST_SIZE]) {
     kadd_sha256_ctx ctx;
     kadd_sha256_init(&ctx);
     kadd_sha256_update(&ctx, data, len);
@@ -249,10 +236,18 @@ static KADD_HMAC_MAYBE_UNUSED void kadd_sha256(const uint8_t *data, size_t len,
 /**
  * @brief RFC 2104 HMAC-SHA256
  */
-static KADD_HMAC_MAYBE_UNUSED void kadd_hmac_sha256(const uint8_t *key, size_t key_len,
-                             const uint8_t *msg, size_t msg_len,
-                             uint8_t out[KADD_SHA256_DIGEST_SIZE])
-{
+static KADD_HMAC_MAYBE_UNUSED void
+kadd_hmac_sha256(const uint8_t *key, size_t key_len, const uint8_t *msg,
+                 size_t msg_len, uint8_t out[KADD_SHA256_DIGEST_SIZE]) {
+    /* 非法入参：清零输出，fail-closed */
+    if (out == NULL) {
+        return;
+    }
+    if ((key == NULL && key_len > 0U) || (msg == NULL && msg_len > 0U)) {
+        kadd_secure_wipe(out, KADD_SHA256_DIGEST_SIZE);
+        return;
+    }
+
     uint8_t k_block[KADD_SHA256_BLOCK_SIZE];
     uint8_t ipad[KADD_SHA256_BLOCK_SIZE];
     uint8_t opad[KADD_SHA256_BLOCK_SIZE];
@@ -260,7 +255,7 @@ static KADD_HMAC_MAYBE_UNUSED void kadd_hmac_sha256(const uint8_t *key, size_t k
 
     kadd_secure_wipe(k_block, sizeof(k_block));
     if (key_len > KADD_SHA256_BLOCK_SIZE) {
-        kadd_sha256(key, key_len, k_block);   /* 长密钥先哈希 */
+        kadd_sha256(key, key_len, k_block); /* 长密钥先哈希 */
     } else if (key_len > 0U && key != NULL) {
         /* [FIX 安全函数整改] key_len <= KADD_SHA256_BLOCK_SIZE 已由分支保证，
          * 有界逐字节拷贝替代 memcpy（k_block 容量即循环上界约束） */
@@ -295,8 +290,8 @@ static KADD_HMAC_MAYBE_UNUSED void kadd_hmac_sha256(const uint8_t *key, size_t k
  * @brief 定长比较，避免通过短路时机泄露 MAC 字节
  * @return 0 表示相等
  */
-static KADD_HMAC_MAYBE_UNUSED int kadd_consttime_memcmp(const void *a, const void *b, size_t len)
-{
+static KADD_HMAC_MAYBE_UNUSED int
+kadd_consttime_memcmp(const void *a, const void *b, size_t len) {
     const uint8_t *pa = (const uint8_t *)a;
     const uint8_t *pb = (const uint8_t *)b;
     uint8_t diff = 0U;
@@ -310,10 +305,13 @@ static KADD_HMAC_MAYBE_UNUSED int kadd_consttime_memcmp(const void *a, const voi
  * @brief 十六进制字符串转字节（大小写均可，不接受 0x 前缀与空白）
  * @return 0 成功，-1 非法字符或长度不匹配
  */
-static KADD_HMAC_MAYBE_UNUSED int kadd_hex_to_bytes(const char *hex, size_t hex_len,
-                             uint8_t *out, size_t out_len)
-{
-    if (hex == NULL || out == NULL || hex_len != out_len * 2U) {
+static KADD_HMAC_MAYBE_UNUSED int kadd_hex_to_bytes(const char *hex,
+                                                    size_t hex_len,
+                                                    uint8_t *out,
+                                                    size_t out_len) {
+    /* 用除法等价判断，避免 out_len * 2U 回绕 */
+    if (hex == NULL || out == NULL || (hex_len & 1U) != 0U ||
+        hex_len / 2U != out_len) {
         return -1;
     }
     for (size_t i = 0; i < out_len; i++) {
