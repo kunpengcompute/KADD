@@ -46,16 +46,16 @@
 /* ========== 常量 ========== */
 
 /* 推荐的通用环境变量名（RF / CNN 共用同一把密钥） */
-#define KADD_MODEL_HMAC_KEY_ENV          "KADD_MODEL_HMAC_KEY"
+#define KADD_MODEL_HMAC_KEY_ENV "KADD_MODEL_HMAC_KEY"
 /* 兼容旧名：早期实现只支持 RF，保留它避免破坏既有部署 */
-#define KADD_MODEL_HMAC_KEY_LEGACY_ENV   "KADD_RF_HMAC_KEY"
+#define KADD_MODEL_HMAC_KEY_LEGACY_ENV "KADD_RF_HMAC_KEY"
 
 /* flags bit0：模型已携带 HMAC-SHA256 尾部 */
-#define KADD_MODEL_FLAG_HMAC_SHA256      0x00000001U
+#define KADD_MODEL_FLAG_HMAC_SHA256 0x00000001U
 /* HMAC-SHA256 输出长度 */
-#define KADD_MODEL_HMAC_SIZE             KADD_SHA256_DIGEST_SIZE
+#define KADD_MODEL_HMAC_SIZE KADD_SHA256_DIGEST_SIZE
 /* 密钥十六进制长度（32 字节 = 64 字符） */
-#define KADD_MODEL_HMAC_KEY_HEX_LEN      (KADD_SHA256_DIGEST_SIZE * 2U)
+#define KADD_MODEL_HMAC_KEY_HEX_LEN (KADD_SHA256_DIGEST_SIZE * 2U)
 
 /* header-only：所有符号均为 static，未被使用的翻译单元不应因此告警 */
 #if defined(__GNUC__) || defined(__clang__)
@@ -75,9 +75,8 @@
  * 优先读取 KADD_MODEL_HMAC_KEY；未设置时回退到旧名 KADD_RF_HMAC_KEY。
  * 任一已配置的变量格式非法都视为错误，不会静默降级为“无密钥”。
  */
-static KADD_MODEL_AUTH_MAYBE_UNUSED int kadd_model_load_hmac_key(
-    uint8_t key_out[KADD_SHA256_DIGEST_SIZE])
-{
+static KADD_MODEL_AUTH_MAYBE_UNUSED int
+kadd_model_load_hmac_key(uint8_t key_out[KADD_SHA256_DIGEST_SIZE]) {
     const char *hex = getenv(KADD_MODEL_HMAC_KEY_ENV);
     const char *env_name = KADD_MODEL_HMAC_KEY_ENV;
 
@@ -91,8 +90,8 @@ static KADD_MODEL_AUTH_MAYBE_UNUSED int kadd_model_load_hmac_key(
     }
 
     if (strlen(hex) != (size_t)KADD_MODEL_HMAC_KEY_HEX_LEN ||
-        kadd_hex_to_bytes(hex, (size_t)KADD_MODEL_HMAC_KEY_HEX_LEN,
-                          key_out, KADD_SHA256_DIGEST_SIZE) != 0) {
+        kadd_hex_to_bytes(hex, (size_t)KADD_MODEL_HMAC_KEY_HEX_LEN, key_out,
+                          KADD_SHA256_DIGEST_SIZE) != 0) {
         fprintf(stderr,
                 "[kadd_model] ERROR: %s must be exactly %u hex characters "
                 "(32 bytes)\n",
@@ -118,12 +117,16 @@ static KADD_MODEL_AUTH_MAYBE_UNUSED int kadd_model_load_hmac_key(
  *   已签名 + 密钥非法 -> 拒绝（配置错误不得静默降级）
  *   已签名 + 密钥正确 -> 验证 HMAC，不符即拒绝
  */
-static KADD_MODEL_AUTH_MAYBE_UNUSED int kadd_model_verify_authenticity(
-    const unsigned char *file_bytes,
-    size_t signed_region,
-    int is_authenticated,
-    const char *engine_tag)
-{
+static KADD_MODEL_AUTH_MAYBE_UNUSED int
+kadd_model_verify_authenticity(const unsigned char *file_bytes,
+                               size_t signed_region, int is_authenticated,
+                               const char *engine_tag) {
+    /* 空指针防御 */
+    if (file_bytes == NULL) {
+        fprintf(stderr, "[%s] ERROR: model buffer is NULL\n", engine_tag);
+        return -1;
+    }
+
     if (!is_authenticated) {
         fprintf(stderr,
                 "[%s] ERROR: model carries no HMAC-SHA256 trailer "
@@ -147,8 +150,7 @@ static KADD_MODEL_AUTH_MAYBE_UNUSED int kadd_model_verify_authenticity(
         fprintf(stderr,
                 "[%s] ERROR: %s (or legacy %s) is not set; refusing to load "
                 "an authenticated model that cannot be verified\n",
-                engine_tag,
-                KADD_MODEL_HMAC_KEY_ENV,
+                engine_tag, KADD_MODEL_HMAC_KEY_ENV,
                 KADD_MODEL_HMAC_KEY_LEGACY_ENV);
         kadd_secure_wipe(key, sizeof(key));
         return -1;
@@ -160,10 +162,11 @@ static KADD_MODEL_AUTH_MAYBE_UNUSED int kadd_model_verify_authenticity(
 
     if (kadd_consttime_memcmp(computed, file_bytes + signed_region,
                               KADD_SHA256_DIGEST_SIZE) != 0) {
-        fprintf(stderr,
-                "[%s] ERROR: HMAC-SHA256 verification failed - model file has "
-                "been tampered with, or the key does not match the signing key\n",
-                engine_tag);
+        fprintf(
+            stderr,
+            "[%s] ERROR: HMAC-SHA256 verification failed - model file has "
+            "been tampered with, or the key does not match the signing key\n",
+            engine_tag);
         kadd_secure_wipe(computed, sizeof(computed));
         return -1;
     }
