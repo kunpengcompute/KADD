@@ -1,13 +1,13 @@
 # KADD
 
-本文档介绍鲲鹏智能数据分析套件KADD，提供PI越狱文本检测与SQL注入检测两种安全检测能力，涵盖特性介绍、目录结构、学习文档与许可证说明，适用于需要将KADD集成到安全防护系统中的用户。
+本文档介绍鲲鹏智能数据分析套件KADD，提供PI越狱文本检测与SQL注入检测两种安全检测能力，涵盖特性介绍、目录结构、学习文档与许可证说明，适用于需要将KADD集成到安全防护系统中的用户。适用范围与限制：SQL注入检测输入为SQL片段/URL参数，长度上限300字符（超限按高风险处理）；PI越狱文本检测面向自然语言文本。各能力的详细适用场景与使用限制参见对应用户指南。
 
 [![License](https://img.shields.io/badge/license-BSD%203--Clause-blue)](LICENSE)
 
 ## 最新消息
 
-- [2026-09-30] : 发布KADD 1.1.0版本。新增PI特性；更新SQLi特性，新增DL（CNN）推理模式并支持ML/DL双模式切换。
-- [2026-06-30] : 发布KADD SQL注入检测库 1.0.0版本。基于DFA状态机+机器学习的混合检测方案，提供高性能SQL注入攻击检测能力，支持文本特征提取和批量推理优化。
+- [2026-09-30]：发布KADD 1.1.0版本。新增PI特性；更新SQL注入检测特性，新增DL（CNN）推理模式并支持ML/DL双模式切换。
+- [2026-06-30]：发布KADD SQL注入检测库 1.0.0版本。基于DFA状态机+机器学习的混合检测方案，提供高性能SQL注入攻击检测能力，支持文本特征提取和批量推理优化。
 
 ## 项目介绍
 
@@ -16,25 +16,17 @@ KADD是鲲鹏智能数据分析套件，提供多种安全检测能力。当前�
 - **PI特性**：采用规则和深度学习相结合的混合检测架构，实现对越狱文本的高精度、低延迟检测，提供Python语言的API接口
 - **SQL注入检测**：采用DFA状态机与ML/DL双引擎相结合的混合检测架构，通过DFA引擎进行精确的SQL语句分词，结合ML引擎或DL（CNN）引擎进行智能特征推理，实现对SQL注入攻击的高精度、低延迟检测
 
-方案针对鲲鹏处理器特性进行优化，在保证检测准确率的同时，提供简洁的C语言API接口，易于集成到现有安全防护系统中。
-
-## 特性介绍
-
-| 特性名称 | 特性介绍 |
-|----------|----------|
-| [PI特性](#pi特性) | 采用规则与深度学习（LERT模型）相结合的混合检测架构，通过黑白名单、正则规则和ONNX模型推理三级过滤，实现高性能越狱文本检测能力，提供Python语言API接口。 |
-| [SQL注入检测](#sql注入检测特性) | 提供基于DFA状态机的SQL语句精确分词、28维特征向量提取、ML/DL双模式推理，实现高性能SQL注入攻击检测能力。 |
+方案针对鲲鹏处理器特性进行优化，在保证检测准确率的同时，提供简洁的C语言与Python语言API接口，易于集成到现有安全防护系统中。
 
 ## 目录结构
 
 项目目录结构如下：
 
 ```text
-|—— build.sh                  # 项目构建脚本
-|—— config.json               # 项目配置文件
-|—— LICENSE                   # 项目主许可证
-|—— README.md                 # 说明文档
-|—— docs/                     # 文档资料目录
+├── build.sh                  # 项目构建脚本
+├── LICENSE                   # 项目主许可证
+├── README.md                 # 说明文档
+├── docs/                     # 文档资料目录
 │   ├── LICENSE               # 文档许可证
 │   ├── en/                   # 英文文档目录
 │   │   ├── PI/               # PI特性文档
@@ -42,14 +34,12 @@ KADD是鲲鹏智能数据分析套件，提供多种安全检测能力。当前�
 │   │   │   ├── faq.md
 │   │   │   ├── installation_guide.md
 │   │   │   ├── quick_start.md
-│   │   │   ├── release_notes.md
 │   │   │   └── user_guide.md
 │   │   └── SQLi/             # SQL注入检测特性文档
 │   │       ├── api_reference.md
 │   │       ├── faq.md
 │   │       ├── installation_guide.md
 │   │       ├── quick_start.md
-│   │       ├── release_notes.md
 │   │       └── user_guide.md
 │   ├── figures/              # 图片资源
 │   │   └── SQLi/
@@ -69,29 +59,22 @@ KADD是鲲鹏智能数据分析套件，提供多种安全检测能力。当前�
 │           ├── installation_guide.md
 │           ├── quick_start.md
 │           └── user_guide.md
-|—— PI/                       # PI特性代码
+├── PI/                       # PI特性代码
 │   └── THIRD_PARTY_LICENSES  # PI特性三方许可证
-|—— SQLi/                     # SQL注入检测特性代码
-│   └── THIRD_PARTY_LICENSES  # SQL注入检测特性三方许可证
+└── SQLi/                     # SQL注入检测特性代码
+    ├── config.json           # SQL注入检测引擎配置（engine_mode、模型路径、DFA表路径等），配置项参见《SQLi用户指南》
+    └── THIRD_PARTY_LICENSES  # SQL注入检测特性三方许可证
 ```
 
 ## PI特性
 
 ### 特性简介
 
-KADD PI（Prompt Injection，越狱文本检测）采用规则和深度学习相结合的混合检测架构。检测流程为三级过滤：黑白名单过滤（基于MinHash LSH近似匹配）、正则规则过滤（匹配常见越狱模式）、模型分类过滤（基于LERT模型的ONNX推理），实现对越狱文本的高精度、低延迟检测。方案针对鲲鹏处理器特性进行优化，在保证检测准确率的同时，提供简洁的Python语言API接口，易于集成到现有安全防护系统中。
-
-### 版本说明
-
-KADD的版本说明包含软件版本配套关系和软件包下载以及每个版本的特性变更说明，具体请参见[版本说明](docs/zh/release_notes.md)。
-
-### 快速入门
-
-PI特性的快速入门，包括快速安装、数据准备和工具使用等，具体请参见[快速入门](docs/zh/PI/quick_start.md)。
+KADD PI（Prompt Injection，越狱文本检测）采用规则和深度学习相结合的混合检测架构。检测流程为三级过滤：黑白名单过滤（基于MinHash LSH近似匹配）、正则规则过滤（匹配常见越狱模式）、模型分类过滤（基于LERT模型的ONNX推理），实现对越狱文本的检测。方案针对鲲鹏处理器特性进行优化，在保证检测准确率的同时，提供简洁的Python语言API接口，易于集成到现有安全防护系统中。
 
 ### 学习文档
 
-本特性提供以下学习文档可供参考。
+本特性提供以下学习文档供参考。
 
 | 文档 | 介绍|
 | -- | -- |
@@ -106,19 +89,11 @@ PI特性的快速入门，包括快速安装、数据准备和工具使用等，
 
 ### 特性简介
 
-KADD SQL注入检测方案采用DFA状态机与ML/DL双引擎相结合的混合检测架构。通过DFA引擎进行精确的SQL语句分词，结合ML引擎或DL（CNN）引擎进行智能特征推理，实现对SQL注入攻击的高精度、低延迟检测。方案针对鲲鹏处理器特性进行优化，在保证检测准确率的同时，提供简洁的C语言API接口，易于集成到现有安全防护系统中。
-
-### 版本说明
-
-KADD的版本说明包含软件版本配套关系和软件包下载以及每个版本的特性变更说明，具体请参见[版本说明](docs/zh/release_notes.md)。
-
-### 快速入门
-
-SQL注入检测特性的快速入门，包括快速安装、数据准备和工具使用等，具体请参见[快速入门](docs/zh/SQLi/quick_start.md)。
+KADD SQL注入检测方案采用DFA状态机与ML/DL双引擎相结合的混合检测架构。通过DFA引擎进行精确的SQL语句分词，结合ML引擎或DL（CNN）引擎进行智能特征推理，实现对SQL注入攻击的检测。方案针对鲲鹏处理器特性进行优化，在保证检测准确率的同时，提供简洁的C语言API接口，易于集成到现有安全防护系统中。
 
 ### 学习文档
 
-本特性提供以下学习文档可供参考。
+本特性提供以下学习文档供参考。
 
 | 文档 | 介绍|
 | -- | -- |
@@ -131,7 +106,7 @@ SQL注入检测特性的快速入门，包括快速安装、数据准备和工�
 
 ## 贡献声明
 
-如果使用过程中有任何问题，或者需要反馈特性需求和bug报告，可以提交issues联系我们，具体贡献方法可参考[这里](https://gitcode.com/boostkit/community/blob/master/docs/contributor/contributing.md)。
+如果使用过程中有任何问题，或者需要反馈特性需求和bug报告，可以提交[issues](https://gitcode.com/boostkit/KADD/issues)联系我们，具体贡献方法请参见[贡献指南](https://gitcode.com/boostkit/community/blob/master/docs/contributor/contributing.md)。
 
 ## 免责声明
 
@@ -144,9 +119,9 @@ SQL注入检测特性的快速入门，包括快速安装、数据准备和工�
 - 免责声明范围：本免责声明适用于所有使用本工具的个人或实体。不建议将此工具用于任何商业用途。使用本工具即表示您同意并接受本声明的内容，并愿意承担因使用该功能而产生的风险和责任，如有异议请停止使用本工具。
 - 在使用本工具之前，请谨慎阅读并理解以上免责声明的内容。对于使用本工具所产生的任何问题或疑问，请及时联系开发者。
 
-## 许可证书
+## 许可证
 
-本项目采用**BSD 3-Clause**许可证。详见 [LICENSE](LICENSE)。
+本项目采用**BSD 3-Clause**许可证。请参见 [LICENSE](LICENSE)。
 
 本项目的文档适用**CC-BY 4.0**许可证，具体请参见 [LICENSE](docs/LICENSE) 文件。
 
@@ -156,8 +131,8 @@ SQL注入检测特性的快速入门，包括快速安装、数据准备和工�
 
 各特性模块使用的第三方库及其许可证详见对应模块目录下的 `THIRD_PARTY_LICENSES` 文件：
 
-- **PI特性**：详见 [PI/THIRD_PARTY_LICENSES](PI/THIRD_PARTY_LICENSES)
-- **SQL注入检测特性**：详见 [SQLi/THIRD_PARTY_LICENSES](SQLi/THIRD_PARTY_LICENSES)
+- **PI特性**：请参见 [PI/THIRD_PARTY_LICENSES](PI/THIRD_PARTY_LICENSES)
+- **SQL注入检测特性**：请参见 [SQLi/THIRD_PARTY_LICENSES](SQLi/THIRD_PARTY_LICENSES)
   
 ## 修订记录
 
