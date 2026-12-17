@@ -6,7 +6,7 @@
 
 以下操作需对/opt/KADD目录有读写权限；注入密钥、编译运行通常需root或sudo（或对该目录有相应权限的用户）。
 
-请参考[安装指南](installation_guide.md)完成安装。
+请参见《[安装指南](installation_guide.md)》完成安装。
 
 运行前需设置库搜索路径。推荐直接 source `build.sh` 生成的环境文件（仅设置库搜索路径；模型密钥已由 build.sh 写入 `build/config.json`，程序加载配置时自动读取，无需手动注入）：
 
@@ -69,7 +69,7 @@ KADD通过 `config.json`（默认位于 `/opt/KADD/SQLi/config.json`）配置各
 
 ## SQL注入检测完整用例
 
-本文示例适用于Linux aarch64（ARM64）环境；其他架构需替换对应平台的ONNX Runtime库路径（环境要求见[安装指南](installation_guide.md)）。
+本文示例适用于Linux aarch64（ARM64）环境；其他架构需替换对应平台的ONNX Runtime库路径（环境要求请参见《[安装指南](installation_guide.md)》）。
 
 边界说明：输入长度上限300字符，超限输入返回KADD_DFA_ERROR_INVALID_LENGTH(-13)且probability置1.0，应按高风险处理（fail-closed，不得放行）；空字符串输入返回成功且概率为0.0；NULL输入返回KADD_ERROR_NULL_PTR(-102)。本检测仅针对SQL注入，不适用于XSS/命令注入等非SQL类攻击。
 

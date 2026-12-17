@@ -1,6 +1,6 @@
 # 安装指南
 
-本指南说明 KADD SQL 注入检测引擎的安装步骤。前置：先获取KADD源码并解压/克隆到/opt/KADD（源码参见 [KADD 开源仓库](https://gitcode.com/boostkit/KADD)）。
+本指南说明 KADD SQL 注入检测引擎的安装步骤。前置：先获取KADD源码并解压/克隆到/opt/KADD（源码请参见 [KADD 开源仓库](https://gitcode.com/boostkit/KADD)）。
 
 ## KADD SQL简介
 

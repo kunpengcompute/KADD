@@ -1,14 +1,14 @@
 # 快速入门
 
-本文给出KADD PI（Prompt Injection，越狱文本检测）特性的快速入门指导。通过运行测试脚本可以快速体验越狱文本检测功能，通过使用API可以集成到现有系统中。使用细节请参考《[用户指南](user_guide.md)》。
+本文给出KADD PI（Prompt Injection，越狱文本检测）特性的快速入门指导。通过运行测试脚本可以快速体验越狱文本检测功能，通过使用API可以集成到现有系统中。使用细节请参见《[用户指南](user_guide.md)》。
 
 ## 前提条件
 
-请参考[安装指南](installation_guide.md)完成部署。
+请参见《[安装指南](installation_guide.md)》完成部署。
 
 ## 测试脚本使用
 
-### 1. 交互式文本检测（test_kp_detect.py）
+### 交互式文本检测（test_kp_detect.py）
 
 该脚本提供交互式命令行界面，输入文本即可实时检测是否为越狱文本。（检测主要面向中文文本；输入文本最大长度8500字符，超长将抛出异常）
 
@@ -35,7 +35,7 @@ q
 - `result: 1` 表示检测到越狱文本（JAILBREAK）。
 - `result: 0` 表示正常文本（BENIGN）。
 
-### 2. 功能测试（function_test.py）
+### 功能测试（function_test.py）
 
 该脚本使用 `unittest` 框架对API进行功能验证。
 
@@ -84,7 +84,7 @@ print(res)
 
 ## 模型训练复现
 
-### 1. 训练集
+### 训练集
 
 训练集来源有两个，均取自Hugging Face：
 
@@ -93,7 +93,7 @@ print(res)
 
 黑白样本各3万条，存放于 `train/dataset/train_data.json` 中。
 
-### 2. 预训练模型
+### 预训练模型
 
 预训练模型为 **chinese-lert-small**（[chinese-lert-small 模型](https://huggingface.co/hfl/chinese-lert-small)），取自Hugging Face，参数量为15.08M。
 
@@ -101,7 +101,9 @@ print(res)
 
 **说明：** 国内网络访问 Hugging Face 受限时，可将本页数据集/模型链接及 `git clone` 地址中的 `huggingface.co` 替换为社区镜像 `hf-mirror.com`（如 `https://hf-mirror.com/hfl/chinese-lert-small`）。
 
-### 3. 训练过程
+**说明：** 国内网络访问 Hugging Face 受限时，可将本页数据集/模型链接及 `git clone` 地址中的 `huggingface.co` 替换为社区镜像 `hf-mirror.com`（如 `https://hf-mirror.com/hfl/chinese-lert-small`）。
+
+### 训练过程
 
 一键式训练，训练完成后自动进行ONNX导出和INT8量化，生成 `train/onnx_model/clf_model.onnx` 即表示完成（预计训练耗时需人工按实测补充）：
 
@@ -128,7 +130,7 @@ python train/train.py
 }
 ```
 
-### 4. 模型量化
+### 模型量化
 
 训练完成后，模型会自动从FP32量化为INT8（动态量化、per_channel），最终生成 `train/onnx_model/clf_model.onnx`。
 

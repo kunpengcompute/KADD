@@ -38,7 +38,7 @@ if (kadd_sqli_engine_create_from_file(&engine, "config.json") == KADD_SUCCESS) {
 
 ML和DL引擎均采用相同的加载策略：
 
-1. SVE可用时（运行于支持SVE指令集的ARM处理器，且编译时启用SVE），优先尝试加载原生二进制格式（`.krf` / `.kcn`）。模型文件由配套训练工具生成（`.krf`/`.kcn`为原生格式，`.onnx`为转换后的通用格式），生成方式参见[快速入门](quick_start.md)模型训练章节。
+1. SVE可用时（运行于支持SVE指令集的ARM处理器，且编译时启用SVE），优先尝试加载原生二进制格式（`.krf` / `.kcn`）。模型文件由配套训练工具生成（`.krf`/`.kcn`为原生格式，`.onnx`为转换后的通用格式），生成方式请参见《[快速入门](quick_start.md)》模型训练章节。
 2. 原生格式加载失败或SVE不可用时，回退ONNX Runtime加载`.onnx`格式（ONNX Runtime官方获取：[ONNX Runtime 官网](https://onnxruntime.ai)）。
 
 ## SQLi引擎API
