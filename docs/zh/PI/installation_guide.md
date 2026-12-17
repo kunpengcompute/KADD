@@ -54,7 +54,7 @@
 
 ### 编译环境推荐要求
 
-**资源规格建议**：源码编译 onnxruntime 耗时较长、内存与磁盘开销较大，建议编译机与部署机预留充足资源（具体的内存/磁盘规格建议数值需人工按实测补充）。
+**资源规格建议**：源码编译 onnxruntime 耗时较长、内存与磁盘开销较大，建议编译机与部署机预留充足资源。
 
 | 项目 | 加速库20已验证版本 | 加速库50已验证版本 |
 | ------------------- | --------------------------------------------------------------------------- | ----------------------------------------------- |
@@ -165,7 +165,7 @@
 
 4. 编译 onnxruntime
 
-进入 `onnxruntime` 目录下，然后开始源码编译onnxruntime（源码编译耗时较长，预计耗时需人工按实测补充，期间请勿中断；1.3 节与 ARM Compute Library 的编译同样耗时），使用命令如下。其中 `--use_acl "ACL_2308"` 表示启用 ARM Compute Library（ACL）加速，取值对应 ACL 23.08 版本，须与步骤 2 编译的 ARM Compute Library 23.08 版本保持一致；`--acl_home` 与 `--acl_libs` 两个参数需要指定步骤 2 编译得到的 ARM Compute Library 路径（分别为源码目录与编译产物目录）：
+进入 `onnxruntime` 目录下，然后开始源码编译onnxruntime（源码编译耗时较长，期间请勿中断；1.3 节与 ARM Compute Library 的编译同样耗时），使用命令如下。其中 `--use_acl "ACL_2308"` 表示启用 ARM Compute Library（ACL）加速，取值对应 ACL 23.08 版本，须与步骤 2 编译的 ARM Compute Library 23.08 版本保持一致；`--acl_home` 与 `--acl_libs` 两个参数需要指定步骤 2 编译得到的 ARM Compute Library 路径（分别为源码目录与编译产物目录）：
 
 ```bash
 # 在 /path/onnxruntime 目录下执行
@@ -180,13 +180,15 @@
 
 **检查点**：编译成功后，在 `/path/onnxruntime/build/Release/dist` 目录下可得到 **`onnxruntime_acl-xx.whl`**（xx 为版本号，实际文件名以该目录中的生成结果为准），此文件将在第 2 章部署时安装。
 
-若遇到Eigen库下载失败（压缩包直链对脚本/自动化下载可能返回 403，浏览器可正常下载），需通过浏览器下载[Eigen](https://gitlab.com/libeigen/eigen/-/archive/e7248b26a1ed53fa030c5c459f7ea095dfd276ac/eigen-e7248b26a1ed53fa030c5c459f7ea095dfd276ac.zip)，或从 [Eigen 官网](https://eigen.tuxfamily.org) 获取对应版本源码，手动放置到`/path/onnxruntime/build/Release/_deps/eigen-subbuild/eigen-populate-prefix/src/`目录下。然后执行如下命令。注意：`/path` 为占位符，请先替换为实际工作目录。原理说明：onnxruntime 构建时会按构建文件中记录的 commit 哈希在线拉取 Eigen 源码；下载失败时，手动下载源码包放入构建缓存目录，并将构建文件中引用的哈希替换为所用版本对应的哈希，可使构建改用本地源码、不再联网下载（注意：下方命令的替换目标哈希与下载链接中的哈希不一致，对应关系需人工核实）
+若遇到Eigen库下载失败（压缩包直链对脚本/自动化下载可能返回 403，浏览器可正常下载；此问题仅见于加速库20所用的onnxruntime 1.19.2，其Eigen从gitlab拉取；加速库50所用的1.22.2已改用github镜像，一般无此问题），需通过浏览器下载[Eigen](https://gitlab.com/libeigen/eigen/-/archive/e7248b26a1ed53fa030c5c459f7ea095dfd276ac/eigen-e7248b26a1ed53fa030c5c459f7ea095dfd276ac.zip)，手动放置到`/path/onnxruntime/build/Release/_deps/eigen-subbuild/eigen-populate-prefix/src/`目录下（保持文件名不变）。然后执行如下命令。注意：`/path` 为占位符，请先替换为实际工作目录。原理说明：onnxruntime构建时按构建文件中记录的SHA1校验值核对Eigen压缩包；下载失败时，手动下载源码包放入构建缓存目录，再计算实际下载包的SHA1并替换构建文件中记录的校验值（be8be39f…），可使构建接受本地源码包、不再联网下载（gitlab会重新生成归档导致校验值变化，故必须以实际下载包计算出的SHA1为准）。
 
 ```bash
 # 在 /path/onnxruntime 目录下执行
-# 作用：将构建文件中引用的Eigen commit哈希 be8be39f… 批量替换为 32b145f5…，使构建改用手动下载的Eigen版本
-# 注意：替换目标哈希（32b145f5…）与上文下载链接中的哈希（e7248b26…）不一致，两者对应关系需人工核实
-grep -r "be8be39fdbc6e60e94fa7870b280707069b5b81a" . | cut -d: -f1 | sort -u | xargs sed -i.bak 's/be8be39fdbc6e60e94fa7870b280707069b5b81a/32b145f525a8308d7ab1c09388b2e288312d8eba/g'  # pragma: allowlist secret
+# 第1步：计算实际下载的Eigen压缩包的SHA1校验值（路径替换为实际下载位置）
+EIGEN_SHA1=$(sha1sum /path/eigen-e7248b26a1ed53fa030c5c459f7ea095dfd276ac.zip | cut -d' ' -f1)  # pragma: allowlist secret
+# 第2步：将构建文件中记录的Eigen压缩包SHA1校验值（be8be39f…）批量替换为实际下载包的SHA1
+# （若第1步算出的值与 be8be39f… 相同，说明包与构建记录一致，可跳过本步）
+grep -r "be8be39fdbc6e60e94fa7870b280707069b5b81a" . | cut -d: -f1 | sort -u | xargs sed -i.bak "s/be8be39fdbc6e60e94fa7870b280707069b5b81a/${EIGEN_SHA1}/g"  # pragma: allowlist secret
 ```
 
 ### 编译加速库50（鲲鹏950处理器）

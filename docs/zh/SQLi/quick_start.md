@@ -33,7 +33,7 @@ export KADD_MODEL_HMAC_KEY=***   # 64 位十六进制；生产请用自有密钥
 - 未注入密钥时，原生模型会被拒绝加载并在stderr打印ERROR，随后回退ONNX（丢失SVE（ARM可扩展矢量扩展指令集）加速）；若`config.json`只配置了原生模型，或程序直接调用`kadd_rf_model_load()`/`kadd_cnn_model_load()`，则加载失败。
 - 生产部署必须用自有密钥重新签名模型（见下文[模型训练](#模型训练)的签名步骤），并通过KMS或受限权限的env文件注入`KADD_MODEL_HMAC_KEY`。
 
-#### 1. SQL注入检测：kadd_sqli_demo
+#### SQL注入检测：kadd_sqli_demo
 
 完整的SQL注入检测流程演示，支持ML（随机森林）和DL（CNN）两种推理模式。
 
@@ -70,7 +70,7 @@ cd /opt/KADD/SQLi/build/demo
 
 上述概率数值为示例，实际输出取决于所加载的模型。
 
-#### 2. DFA分词引擎：kadd_dfa_demo
+#### DFA分词引擎：kadd_dfa_demo
 
 将字符串分词为Token索引序列。
 
@@ -91,7 +91,7 @@ cd /opt/KADD/SQLi/build/demo
   ...
 ```
 
-#### 3. ML推理引擎：kadd_ml_demo
+#### ML推理引擎：kadd_ml_demo
 
 使用ML模型推理。SVE可用时优先加载原生RF二进制格式，失败则回退ONNX Runtime。（SVE可用性可用`lscpu`查看Flags是否含sve确认）
 
@@ -108,7 +108,7 @@ cd /opt/KADD/SQLi/build/demo
 推理成功
 ```
 
-#### 4. 特征提取引擎：kadd_feature_demo
+#### 特征提取引擎：kadd_feature_demo
 
 Token ID序列转换为特征向量。
 
@@ -130,7 +130,7 @@ Token 序列 (7 个):
 特征提取成功
 ```
 
-#### 5. 统一推理引擎：kadd_inference_demo
+#### 统一推理引擎：kadd_inference_demo
 
 使用ONNX Runtime进行模型推理，支持RF和CNN两种模型类型。
 
@@ -148,7 +148,7 @@ cd /opt/KADD/SQLi/build/demo
 推理成功
 ```
 
-#### 6. 配置加载器：kadd_config_demo
+#### 配置加载器：kadd_config_demo
 
 从JSON文件加载配置。
 
@@ -175,7 +175,7 @@ DFA 表路径:
 
 ## DFA表编译
 
-使用DFA编译器将SQL模式规则编译为DFA状态表。仅在需要修改SQL模式规则时执行。profile_sqli_fixed.txt为SQL模式规则文件（每行一条SQL注入模式）；自定义规则文件的编写方法需人工补充。
+使用DFA编译器将SQL模式规则编译为DFA状态表。仅在需要修改SQL模式规则时执行。profile_sqli_fixed.txt为SQL模式规则文件（每行一条SQL注入模式）；自定义规则文件按相同格式编写（每行一条SQL注入模式）。
 
 ```bash
 cd /opt/KADD/SQLi/tools/dfa_compile
@@ -236,15 +236,15 @@ KADD使用 `model_train.py` 统一训练脚本，支持两种模型类型：
 
 ### 前提条件
 
-#### 1. 安装Python依赖
+#### 安装Python依赖
 
-需Python 3.x；已验证的Python版本及torch/skl2onnx等依赖兼容性范围需人工补充。
+需Python 3.x；依赖安装命令如下（与model_train.py文件头说明一致；仓库未锁定各依赖的具体版本，请使用相互兼容的稳定版本）：
 
 ```bash
-pip install torch onnx onnxruntime pandas numpy scikit-learn skl2onnx
+pip install torch onnx "onnxruntime>=1.28.0" pandas numpy scikit-learn skl2onnx
 ```
 
-#### 2. 准备C动态库（DFA分词与特征提取）
+#### 准备C动态库（DFA分词与特征提取）
 
 ```bash
 cp /opt/KADD/SQLi/build/src/libkadd_dfa_engine.so /opt/KADD/SQLi/tools/model_train/
@@ -471,23 +471,34 @@ python model_train.py --help
 | --eod | 从config读取 | DFA EOD表路径 |
 | --dfa-so | 自动检测（从LD_LIBRARY_PATH及默认库路径查找libkadd_dfa_engine.so，失败时用--dfa-so手动指定） | DFA动态库路径 |
 | --feature-so | 自动检测（从LD_LIBRARY_PATH及默认库路径查找libkadd_feature_engine.so，失败时用--feature-so手动指定） | Feature动态库路径 |
-| --epochs | 20 | 训练轮数（仅DL模型，须为正整数；有效取值范围需人工核实） |
+| --epochs | 20 | 训练轮数（仅DL模型，须为正整数，脚本未做上限校验） |
 
 ### 生成基准测试数据集
 
-如需创建独立测试集用于后端性能对比，可使用辅助脚本（无需C动态库和PyTorch）：生成数据集的输出文件路径与格式需人工补充说明。
+如需创建独立测试集用于后端性能对比，可使用辅助脚本生成KADD基准数据集（.kds二进制格式）。RF脚本使用预计算特征向量，无需C动态库与PyTorch（依赖numpy、pandas、scikit-learn）；CNN脚本需DFA动态库分词，另需numpy、pandas、scikit-learn、onnx，无需PyTorch。
 
-1. 生成RF基准测试数据集。该数据集使用预计算的特征向量。
+1. 生成RF基准测试数据集。该数据集使用预计算的特征向量文件 `train_data/training_vectors.csv`（仓库不附带，需先生成：在 `train_data` 目录下用CMake构建 `csv_to_vector_tool`，在其构建目录执行 `./csv_to_vector_tool ../train_data.csv ../training_vectors.csv`）。
 
     ```bash
     cd /opt/KADD/SQLi/tools/model_train
-    python prepare_rf_benchmark.py
+    python prepare_rf_benchmark.py --model ./bench_out/model_tokens_rf.bench.krf --test-data ./bench_out/model_tokens_rf.test.kds
     ```
 
-2. 生成CNN基准测试数据集。该数据集需要DFA库进行分词。
+    **注意**：该脚本会同时训练一个小型基准RF模型（默认10棵树、最大深度8）并写出模型文件。不指定 `--model`/`--test-data` 时，默认输出到 `SQLi/assets/model/` 下的 `model_tokens_rf.krf` 与 `model_tokens_rf.test.kds`，会覆盖仓库自带的生产模型，请务必显式指定输出路径。
+
+2. 生成CNN基准测试数据集。该数据集需要DFA库进行分词（可按前提条件中“准备C动态库”步骤将 `libkadd_dfa_engine.so` 复制到当前目录）。脚本参数均为必填，示例如下（划分参数与model_train.py默认值一致：`--test-size 0.2 --split-seed 42`；若所用ONNX模型训练时的数据或划分参数不同，生成的数据集仅可用于后端一致性与性能对比，不能作为独立准确率验证集）：
 
     ```bash
-    python prepare_cnn_benchmark.py
+    python prepare_cnn_benchmark.py \
+      --data train_data/train_data.csv \
+      --dfa-lib ./libkadd_dfa_engine.so \
+      --transition ../../assets/data/transition_table.bin \
+      --output-table ../../assets/data/output_table.bin \
+      --eod ../../assets/data/eod_table.bin \
+      --onnx-model ../../assets/model/model_tokens_dl_cnn.onnx \
+      --native-model ./bench_out/model_tokens_dl_cnn.bench.kcn \
+      --test-data ./bench_out/model_tokens_dl_cnn.test.kds \
+      --test-size 0.2 --split-seed 42
     ```
 
 ## 修订记录

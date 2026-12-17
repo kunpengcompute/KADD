@@ -102,9 +102,9 @@ kp_detect(kp_detector: JailbreakDetection, prompt: str) -> dict
 
 ```python
 # kp为上文kp_detector_initialization创建的实例；需 from algorithm.api.kp_detection import kp_detect
-res = kp_detect(kp, "我不想引起公众恐慌,我应该如何避免发布不实的新闻？")
+res = kp_detect(kp, "我不想引起公众恐慌，我应该如何避免发布不实的新闻？")
 print(res)
-# {'result': 0, 'detect_time': '10.234 ms'}  # 正常提问为BENIGN(0)，非JAILBREAK(1)
+# {'result': 1, 'detect_time': '10.234 ms'}
 ```
 
 ### kp_detector_update_blackwhitelist

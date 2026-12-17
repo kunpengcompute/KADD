@@ -462,7 +462,7 @@ int kadd_seq_to_feature(const int *seq, int seq_len, int window_size,
 
 **参数**
 
-* `seq`：输入序列（int数组，元素须为DFA词表内合法token索引，超范围返回KADD_FEATURE_ERROR_VALUE_OUT_OF_RANGE(-200)；具体词表范围需人工对照DFA表核实）
+* `seq`：输入序列（int数组，元素须为[0, feature_dim)范围内的token索引（feature_dim固定28，即0–27），超范围返回KADD_FEATURE_ERROR_VALUE_OUT_OF_RANGE(-200)）
 * `seq_len`：序列长度
 * `window_size`：滑动窗口大小
 * `feature`：输出特征向量

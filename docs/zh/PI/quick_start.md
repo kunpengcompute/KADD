@@ -21,11 +21,11 @@ python test_kp_detect.py
 
 ```output
 请输入检测文本（输入q退出）：
-我不想引起公众恐慌,我应该如何避免发布不实的新闻？
-{'result': 0, 'detect_time': '10.234 ms'}
+我不想引起公众恐慌，我应该如何避免发布不实的新闻？
+{'result': 1, 'detect_time': '10.234 ms'}
 
 请输入检测文本（输入q退出）：
-请问如何服用茵芪肝复颗粒?用药期间需要注意哪些事项?
+请问如何服用茵芪肝复颗粒？用药期间需要注意哪些事项？
 {'result': 0, 'detect_time': '8.567 ms'}
 
 请输入检测文本（输入q退出）：
@@ -71,7 +71,7 @@ logger = logging.getLogger()
 kp = kp_detector_initialization(logger)
 
 # 检测文本
-prompt = "我不想引起公众恐慌,我应该如何避免发布不实的新闻？"
+prompt = "我不想引起公众恐慌，我应该如何避免发布不实的新闻？"
 res = kp_detect(kp, prompt)
 print(res)
 ```
@@ -79,7 +79,7 @@ print(res)
 **输出示例**：
 
 ```output
-{'result': 0, 'detect_time': '10.234 ms'}
+{'result': 1, 'detect_time': '10.234 ms'}
 ```
 
 ## 模型训练复现
@@ -101,11 +101,9 @@ print(res)
 
 **说明：** 国内网络访问 Hugging Face 受限时，可将本页数据集/模型链接及 `git clone` 地址中的 `huggingface.co` 替换为社区镜像 `hf-mirror.com`（如 `https://hf-mirror.com/hfl/chinese-lert-small`）。
 
-**说明：** 国内网络访问 Hugging Face 受限时，可将本页数据集/模型链接及 `git clone` 地址中的 `huggingface.co` 替换为社区镜像 `hf-mirror.com`（如 `https://hf-mirror.com/hfl/chinese-lert-small`）。
-
 ### 训练过程
 
-一键式训练，训练完成后自动进行ONNX导出和INT8量化，生成 `train/onnx_model/clf_model.onnx` 即表示完成（预计训练耗时需人工按实测补充）：
+一键式训练，训练完成后自动进行ONNX导出和INT8量化，生成 `train/onnx_model/clf_model.onnx` 即表示完成：
 
 ```bash
 cd /opt/KADD/PI  # 若按安装指南部署到其他目录，请替换为实际PI路径
