@@ -78,12 +78,12 @@ KADD PI（Prompt Injection，越狱文本检测）采用规则和深度学习相
 
 | 文档 | 介绍|
 | -- | -- |
-| [版本说明书](docs/zh/release_notes.md) | 提供KADD及PI、SQLi特性的版本更新说明。 |
-| [安装指南](docs/zh/PI/installation_guide.md) | 提供KADD PI特性的环境部署、依赖包安装及加速库编译方法。 |
-| [快速入门](docs/zh/PI/quick_start.md) | 提供KADD PI特性的demo示例快速使用方法。 |
-| [API参考](docs/zh/PI/api_reference.md) | 提供KADD PI特性的初始化、检测和黑白名单更新接口的完整API说明。 |
-| [用户指南](docs/zh/PI/user_guide.md) | 提供KADD PI特性的配置说明、检测原理和代码示例。 |
-| [FAQ](docs/zh/PI/faq.md) | 列举KADD PI特性的一些常见问题。 |
+| 《[版本说明书](docs/zh/release_notes.md)》 | 提供KADD及PI、SQLi特性的版本更新说明。 |
+| 《[安装指南](docs/zh/PI/installation_guide.md)》 | 提供KADD PI特性的环境部署、依赖包安装及加速库编译方法。 |
+| 《[快速入门](docs/zh/PI/quick_start.md)》 | 提供KADD PI特性的demo示例快速使用方法。 |
+| 《[API参考](docs/zh/PI/api_reference.md)》 | 提供KADD PI特性的初始化、检测和黑白名单更新接口的完整API说明。 |
+| 《[用户指南](docs/zh/PI/user_guide.md)》 | 提供KADD PI特性的配置说明、检测原理和代码示例。 |
+| 《[FAQ](docs/zh/PI/faq.md)》 | 列举KADD PI特性的一些常见问题。 |
 
 ## SQL注入检测特性
 
@@ -97,12 +97,12 @@ KADD SQL注入检测方案采用DFA状态机与ML/DL双引擎相结合的混合�
 
 | 文档 | 介绍|
 | -- | -- |
-| [版本说明书](docs/zh/release_notes.md) | 提供KADD及PI、SQLi特性的版本更新说明。 |
-| [安装指南](docs/zh/SQLi/installation_guide.md) | 提供KADD SQL注入检测特性的环境部署、依赖包安装及编译方法。 |
-| [快速入门](docs/zh/SQLi/quick_start.md) | 提供KADD SQL注入检测特性的demo示例快速使用方法。 |
-| [API参考](docs/zh/SQLi/api_reference.md) | 提供KADD SQL注入检测特性的DFA引擎、特征引擎、ML引擎、DL引擎和SQLi引擎的完整API接口说明。 |
-| [用户指南](docs/zh/SQLi/user_guide.md) | 提供KADD SQL注入检测特性的用法和实践。 |
-| [FAQ](docs/zh/SQLi/faq.md) | 列举KADD SQL注入检测特性的一些常见问题。 |
+| 《[版本说明书](docs/zh/release_notes.md)》 | 提供KADD及PI、SQLi特性的版本更新说明。 |
+| 《[安装指南](docs/zh/SQLi/installation_guide.md)》 | 提供KADD SQL注入检测特性的环境部署、依赖包安装及编译方法。 |
+| 《[快速入门](docs/zh/SQLi/quick_start.md)》 | 提供KADD SQL注入检测特性的demo示例快速使用方法。 |
+| 《[API参考](docs/zh/SQLi/api_reference.md)》 | 提供KADD SQL注入检测特性的DFA引擎、特征引擎、ML引擎、DL引擎和SQLi引擎的完整API接口说明。 |
+| 《[用户指南](docs/zh/SQLi/user_guide.md)》 | 提供KADD SQL注入检测特性的用法和实践。 |
+| 《[FAQ](docs/zh/SQLi/faq.md)》 | 列举KADD SQL注入检测特性的一些常见问题。 |
 
 ## 贡献声明
 
@@ -138,4 +138,4 @@ KADD SQL注入检测方案采用DFA状态机与ML/DL双引擎相结合的混合�
 
 | 文档版本 | 发布日期 | 修改说明 |
 | -------- | -------- | -------- |
-| 01 | 2026-09-30 | 第一次正式发布 |
+| 01 | 2026-12-30 | 第一次正式发布 |

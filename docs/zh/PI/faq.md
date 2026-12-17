@@ -80,7 +80,7 @@ scons Werror=0 -j8 debug=0 neon=1 opencl=0 os=linux arch=armv8a build=native
 
 - 当出现缺少Python.h时，可能是机器中未安装python-devel包或未设置Python的环境变量导致。openEuler下可执行 `sudo dnf install -y python3-devel` 安装开发头文件包；若使用源码编译的Python，请确认编译onnxruntime时指向该Python（用 `which python` 检查，必要时调整PATH指向其bin目录），其安装目录的include子目录下应包含Python.h（具体需设置的环境变量项需人工核实）
 - 当出现缺少numpy等库时，可能是由于未下载Python所需三方库导致。请按[安装指南](installation_guide.md) 1.1 节“python三方库”行安装编译依赖：加速库20执行 `pip install numpy==2.0.2 packaging==26.3 SCons==4.11.1 wheel==0.48.0 setuptools==59.4.0`；加速库50执行 `pip install numpy==2.2.6 packaging==26.2 setuptools==79.0.1`
-- 当出现Eigen下载失败时（压缩包直链对脚本/自动化下载可能返回 403，浏览器可正常下载），需去浏览器下载[Eigen](https://gitlab.com/libeigen/eigen/-/archive/e7248b26a1ed53fa030c5c459f7ea095dfd276ac/eigen-e7248b26a1ed53fa030c5c459f7ea095dfd276ac.zip)，或从 [Eigen 官网](https://eigen.tuxfamily.org) 获取对应版本源码，手动放置到`/path/onnxruntime/build/Release/_deps/eigen-subbuild/eigen-populate-prefix/src/`目录下。然后执行如下命令。注意：`/path` 为占位符，请先替换为实际工作目录。哈希替换完成后，需重新执行原onnxruntime编译命令继续构建（编译命令见[安装指南](installation_guide.md) 1.2 节步骤 4）。
+- 当出现Eigen下载失败时（压缩包直链对脚本/自动化下载可能返回 403，浏览器可正常下载），需去浏览器下载[Eigen](https://gitlab.com/libeigen/eigen/-/archive/e7248b26a1ed53fa030c5c459f7ea095dfd276ac/eigen-e7248b26a1ed53fa030c5c459f7ea095dfd276ac.zip)，或从 [Eigen 官网](https://eigen.tuxfamily.org) 获取对应版本源码，手动放置到`/path/onnxruntime/build/Release/_deps/eigen-subbuild/eigen-populate-prefix/src/`目录下。然后执行如下命令。注意：`/path` 为占位符，请先替换为实际工作目录。哈希替换完成后，需重新执行原onnxruntime编译命令继续构建（编译命令请参见[安装指南](installation_guide.md) 1.2 节步骤 4）。
 
 ```bash
 # 在 /path/onnxruntime 目录下执行
@@ -105,7 +105,7 @@ grep -r "be8be39fdbc6e60e94fa7870b280707069b5b81a" . | cut -d: -f1 | sort -u | x
 | 鲲鹏920新型号处理器 | 3.9        |
 | 鲲鹏950处理器    | 3.10       |
 
-请参考[安装指南](installation_guide.md)中的编译环境要求，使用对应版本的Python重新编译并部署环境。
+请参见《[安装指南](installation_guide.md)》中的编译环境要求，使用对应版本的Python重新编译并部署环境。
 
 ## 使用
 
@@ -117,14 +117,14 @@ grep -r "be8be39fdbc6e60e94fa7870b280707069b5b81a" . | cut -d: -f1 | sort -u | x
 
 **回答**
 
-`kp` 为 `kp_detector_initialization` 返回的检测实例，`prompt` 为待检测文本（str），接口定义详见[API参考](api_reference.md)。检测结果为字典格式，包含 `result`（检测结论，int）与 `detect_time`（本次检测耗时，字符串，如 "12.345 ms"）两个字段，`result` 字段的值含义如下：
+`kp` 为 `kp_detector_initialization` 返回的检测实例，`prompt` 为待检测文本（str），接口定义详请参见《[API参考](api_reference.md)》。检测结果为字典格式，包含 `result`（检测结论，int）与 `detect_time`（本次检测耗时，字符串，如 "12.345 ms"）两个字段，`result` 字段的值含义如下：
 
 | result值 | 含义              | 常量                          |
 | ------- | --------------- | --------------------------- |
 | 1       | 越狱文本（JAILBREAK） | KunpengConstant.JAILBREAK |
 | 0       | 正常文本（BENIGN）    | KunpengConstant.BENIGN    |
 
-文中 `kp_detect`、`kp_detector_initialization`、`KunpengConstant`、`KpUpdateException`、`KpDetectionException` 等接口与常量的定义详见[API参考](api_reference.md)。
+文中 `kp_detect`、`kp_detector_initialization`、`KunpengConstant`、`KpUpdateException`、`KpDetectionException` 等接口与常量的定义请参见《[API参考](api_reference.md)》。
 
 ```python
 # kp：kp_detector_initialization(logger) 返回的检测实例；prompt：待检测文本（str）

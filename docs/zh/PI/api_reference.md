@@ -1,6 +1,6 @@
 # API参考手册
 
-本文档介绍KADD PI越狱文本检测特性的Python API，涵盖检测实例初始化、越狱文本检测与黑白名单动态更新三个接口，适用于基于KADD PI进行越狱文本检测的应用开发人员。前提环境（Python版本、onnxruntime等依赖、algorithm包导入路径）参见[安装指南](installation_guide.md)。
+本文档介绍KADD PI越狱文本检测特性的Python API，涵盖检测实例初始化、越狱文本检测与黑白名单动态更新三个接口，适用于基于KADD PI进行越狱文本检测的应用开发人员。前提环境（Python版本、onnxruntime等依赖、algorithm包导入路径）请参见《[安装指南](installation_guide.md)》。
 
 ## 概述
 
@@ -106,8 +106,6 @@ res = kp_detect(kp, "我不想引起公众恐慌,我应该如何避免发布不�
 print(res)
 # {'result': 0, 'detect_time': '10.234 ms'}  # 正常提问为BENIGN(0)，非JAILBREAK(1)
 ```
-
----
 
 ### kp_detector_update_blackwhitelist
 

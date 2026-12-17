@@ -1,10 +1,10 @@
 # 快速入门
 
-KADD提供SQL注入检测的demo示例，以及DFA（确定性有限自动机）表生成与模型训练的配套工具，可快速体验SQL注入检测。使用细节请参考《[用户指南](user_guide.md)》。
+KADD提供SQL注入检测的demo示例，以及DFA（确定性有限自动机）表生成与模型训练的配套工具，可快速体验SQL注入检测。使用细节请参见《[用户指南](user_guide.md)》。
 
 ## 前提条件
 
-请参考《[安装指南](installation_guide.md)》完成安装。
+请参见《[安装指南](installation_guide.md)》完成安装。
 
 ## Demo程序使用
 
@@ -31,7 +31,7 @@ export KADD_MODEL_HMAC_KEY=***   # 64 位十六进制；生产请用自有密钥
 
 - 仓库自带模型用**公开开发密钥**签名（由公开短语派生、非机密），仅供构建/测试/功能体验。
 - 未注入密钥时，原生模型会被拒绝加载并在stderr打印ERROR，随后回退ONNX（丢失SVE（ARM可扩展矢量扩展指令集）加速）；若`config.json`只配置了原生模型，或程序直接调用`kadd_rf_model_load()`/`kadd_cnn_model_load()`，则加载失败。
-- 生产部署必须用自有密钥重新签名模型（见下文《[模型训练](#模型训练)》的签名步骤），并通过KMS或受限权限的env文件注入`KADD_MODEL_HMAC_KEY`。
+- 生产部署必须用自有密钥重新签名模型（见下文[模型训练](#模型训练)的签名步骤），并通过KMS或受限权限的env文件注入`KADD_MODEL_HMAC_KEY`。
 
 #### 1. SQL注入检测：kadd_sqli_demo
 
@@ -359,22 +359,22 @@ Training completed!
 
 适用于追求更高检测准确率的场景。
 
-以下方式任选其一（非依次执行）：
+以下方式任选其一：
 
-1. 使用默认配置训练模型。
+- 使用默认配置训练模型。
 
     ```bash
     cd /opt/KADD/SQLi/tools/model_train
     python model_train.py --model-type dl_cnn
     ```
 
-2. 指定训练轮数（可选，与方式1任选其一）。
+- 指定训练轮数（可选，与方式1任选其一）。
 
     ```bash
     python model_train.py --model-type dl_cnn --epochs 30
     ```
 
-3. 指定训练数据和模型输出。
+- 指定训练数据和模型输出。
 
     ```bash
     python model_train.py --model-type dl_cnn \
@@ -382,7 +382,7 @@ Training completed!
         --model-output /opt/KADD/SQLi/assets/model/model_tokens_dl_cnn.onnx
     ```
 
-4. 为新生成的原生模型签名（必需）。
+- 为新生成的原生模型签名（必需）。
 
     训练产出的`.kcn`**未签名**，加载器会直接拒绝（fail-closed）：
 

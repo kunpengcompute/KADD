@@ -16,7 +16,7 @@ KADD PI采用规则和深度学习相结合的混合检测架构，检测流程�
 
 ## 前提条件
 
-请参考[安装指南](installation_guide.md)完成部署。
+请参见《[安装指南](installation_guide.md)》完成部署。
 
 ## 配置
 
